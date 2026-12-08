@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>URI ו־URL: לא כל מה שמתחיל ב־http הוא כתובת</title>
+<meta name="description" content="הסבר קצר ואינטואיטיבי להבדל בין URI ל־URL, ולמה השורה xmlns:android בקובץ layout נראית כמו כתובת אבל משמשת כשם.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-hebrew@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-hebrew@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-hebrew@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/600.css">
+<style>
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: #F7F8FB; }
+
+  /* ---------- Tokens (all styles are scoped to .uri-guide so the page can be embedded) ---------- */
+  .uri-guide {
+    --paper: #F7F8FB;
+    --surface: #FFFFFF;
+    --sunk: #ECEEF4;
+    --ink: #1A1F36;
+    --ink-2: #4B5270;
+    --rule: #D8DCE6;
+
+    /* Meaningful colors: violet = identifier (URI / scheme), teal = locator (URL) */
+    --id: #5B3FD6;
+    --id-tint: #EFEBFD;
+    --id-line: #C7BBF5;
+    --loc: #0B7376;
+    --loc-tint: #E2F2F1;
+    --loc-line: #A3D3D0;
+    --path: #9A5B00;
+    --query: #B3265C;
+    --frag: #3F5E9A;
+
+    /* Code editor (Android Studio-like) */
+    --ed-bg: #1F2133;
+    --ed-bar: #2A2D44;
+    --ed-ink: #D7DAE6;
+    --ed-tag: #E8BF6A;
+    --ed-attr: #C9CDD9;
+    --ed-val: #9BCB7F;
+    --ed-ns: #B9A3FF;
+    --ed-punct: #8E94AA;
+    --ed-ln: #7A809E;
+
+    --font-text: "IBM Plex Sans Hebrew", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+    --font-code: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --measure: 40rem;
+    --wide: 60rem;
+
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: 1.125rem;
+    line-height: 1.75;
+    padding: clamp(2.5rem, 7vw, 5.5rem) clamp(1rem, 4vw, 2rem) clamp(3rem, 7vw, 5rem);
+  }
+  .uri-guide *, .uri-guide *::before, .uri-guide *::after { box-sizing: border-box; }
+  .uri-guide ::selection { background: var(--id-line); }
+
+  /* ---------- Layout: a centered reading column, figures break out wider ---------- */
+  .uri-guide .hero, .uri-guide .block, .uri-guide .sources { max-width: var(--wide); margin-inline: auto; }
+  .uri-guide .block { margin-block-start: clamp(4rem, 10vw, 7rem); }
+  .uri-guide :where(.hero, .block, .sources) > :where(h1, h2, h3, p, ul, ol) { max-width: var(--measure); margin-inline: auto; }
+
+  /* ---------- Type ---------- */
+  .uri-guide h1 { font-size: clamp(2.2rem, 1.3rem + 4vw, 3.8rem); line-height: 1.12; font-weight: 700; margin-block: 0 1.25rem; text-wrap: balance; }
+  .uri-guide h2 { font-size: clamp(1.55rem, 1.2rem + 1.5vw, 2.1rem); line-height: 1.2; font-weight: 700; margin-block: 0 1rem; text-wrap: balance; }
+  .uri-guide h3 { font-size: 1.22rem; line-height: 1.35; font-weight: 600; margin-block: 2.4rem 0.5rem; }
+  .uri-guide p { margin-block: 0 1rem; text-wrap: pretty; }
+  .uri-guide strong { font-weight: 600; }
+  .uri-guide .lead { font-size: clamp(1.15rem, 1.05rem + 0.5vw, 1.32rem); line-height: 1.7; color: var(--ink-2); }
+  .uri-guide .note { font-size: 1rem; color: var(--ink-2); }
+  .uri-guide figure { margin: 0; }
+
+  .uri-guide a { color: var(--id); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .uri-guide a:hover { text-decoration-thickness: 2px; }
+  .uri-guide a:focus-visible { outline: 3px solid var(--id); outline-offset: 2px; border-radius: 3px; }
+
+  /* ---------- Code ---------- */
+  .uri-guide code { font-family: var(--font-code); font-size: 0.86em; direction: ltr; unicode-bidi: isolate; }
+  .uri-guide :where(p, li, td, th, figcaption, h3) > code { background: var(--sunk); border-radius: 5px; padding: 0.08em 0.3em; overflow-wrap: anywhere; }
+  .uri-guide .c-scheme { color: var(--id); font-weight: 600; }
+  .uri-guide .c-auth { color: var(--loc); }
+  .uri-guide .c-path { color: var(--path); }
+  .uri-guide .c-query { color: var(--query); }
+  .uri-guide .c-frag { color: var(--frag); }
+
+  .uri-guide .t-tag { color: var(--ed-tag); }
+  .uri-guide .t-attr { color: var(--ed-attr); }
+  .uri-guide .t-ns { color: var(--ed-ns); }
+  .uri-guide .t-val { color: var(--ed-val); }
+  .uri-guide .t-p { color: var(--ed-punct); }
+
+  /* ---------- Hero ---------- */
+  .uri-guide .hero-line { max-width: 48rem; margin: 2.25rem auto 0; }
+  .uri-guide .code-dark {
+    margin: 0; background: var(--ed-bg); color: var(--ed-ink); border-radius: 14px;
+    padding: 1.15rem 1.4rem; font-family: var(--font-code); font-size: clamp(0.82rem, 0.6rem + 1vw, 1.12rem);
+    line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left;
+  }
+  .uri-guide .code-dark code { font-size: 1em; }
+  .uri-guide .hero-uri { text-decoration: underline; text-decoration-color: var(--ed-ns); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .uri-guide .hero-line figcaption { margin-top: 0.8rem; font-size: 1rem; color: var(--ink-2); }
+
+  /* ---------- URL anatomy (an address bar) ---------- */
+  .uri-guide .anatomy { margin: 2.25rem auto 2rem; }
+  .uri-guide .anatomy__full { display: none; }
+  .uri-guide .anatomy__full span { white-space: nowrap; }
+  .uri-guide .anatomy__bar { display: flex; justify-content: center; direction: ltr; font-family: var(--font-code); font-size: clamp(1rem, 0.4rem + 1.7vw, 1.45rem); line-height: 1; }
+  .uri-guide .seg { display: flex; flex-direction: column; align-items: center; }
+  .uri-guide .seg__code { display: flex; align-items: center; height: 3.1em; background: var(--surface); border-block: 1px solid var(--rule); white-space: pre; }
+  .uri-guide .seg__text { padding-block-end: 0.3em; border-bottom: 3px solid currentColor; }
+  .uri-guide .seg--lock { color: var(--ink-2); }
+  .uri-guide .seg--lock .seg__code { padding-left: 1.1em; padding-right: 0.6em; border-left: 1px solid var(--rule); border-radius: 999px 0 0 999px; }
+  .uri-guide .seg--lock svg { width: 0.8em; height: 0.8em; display: block; }
+  .uri-guide .seg--sep { color: var(--ink-2); }
+  .uri-guide .seg--sep .seg__text { border-bottom-color: transparent; }
+  .uri-guide .seg--scheme { color: var(--id); }
+  .uri-guide .seg--scheme .seg__text { font-weight: 600; }
+  .uri-guide .seg--auth { color: var(--loc); }
+  .uri-guide .seg--path { color: var(--path); }
+  .uri-guide .seg--query { color: var(--query); }
+  .uri-guide .seg--frag { color: var(--frag); }
+  .uri-guide .seg--frag .seg__code { padding-right: 1.3em; border-right: 1px solid var(--rule); border-radius: 0 999px 999px 0; }
+  .uri-guide .seg__label { margin-top: 0.75rem; font-family: var(--font-text); font-size: 0.98rem; font-weight: 600; line-height: 1.25; text-align: center; padding-inline: 0.3rem; }
+  .uri-guide .seg__label span { display: block; margin-top: 0.15rem; font-size: 0.8rem; font-weight: 400; color: var(--ink-2); }
+
+  /* ---------- The fork: UR → I / L ---------- */
+  .uri-guide .fork {
+    --pad: clamp(1.1rem, 3vw, 2rem);
+    --gap: clamp(1rem, 2.5vw, 1.75rem);
+    display: grid; grid-template-columns: auto clamp(1rem, 4vw, 3rem) minmax(0, auto);
+    align-items: center; justify-content: center; direction: ltr; margin: 2.25rem auto 2.5rem;
+  }
+  .uri-guide .fork__root { font-size: clamp(3.2rem, 1.6rem + 7vw, 7rem); font-weight: 700; line-height: 0.9; letter-spacing: 0.02em; }
+  .uri-guide .fork__stem { height: 2px; background: var(--ink-2); }
+  .uri-guide .fork__branches { position: relative; display: grid; grid-auto-rows: 1fr; row-gap: var(--gap); padding-left: var(--pad); }
+  .uri-guide .branch { position: relative; display: flex; align-items: center; gap: clamp(0.75rem, 2.5vw, 1.75rem); }
+  .uri-guide .branch::before { content: ""; position: absolute; left: calc(-1 * var(--pad)); width: calc(var(--pad) - 0.45rem); border: 0 solid currentColor; }
+  .uri-guide .branch--id { color: var(--id); }
+  .uri-guide .branch--id::before { top: 50%; bottom: calc(-0.5 * var(--gap)); border-left-width: 2px; border-top-width: 2px; border-top-left-radius: 10px; }
+  .uri-guide .branch--loc { color: var(--loc); }
+  .uri-guide .branch--loc::before { top: calc(-0.5 * var(--gap)); bottom: 50%; border-left-width: 2px; border-bottom-width: 2px; border-bottom-left-radius: 10px; }
+  .uri-guide .branch__word { font-size: clamp(1rem, 0.7rem + 1.2vw, 1.5rem); font-weight: 600; white-space: nowrap; }
+  .uri-guide .branch__word b { font-size: 2.3em; font-weight: 700; line-height: 1; }
+  .uri-guide .branch__he { max-width: 17rem; color: var(--ink); font-size: clamp(0.95rem, 0.85rem + 0.4vw, 1.08rem); line-height: 1.45; }
+  .uri-guide .branch__he strong { color: inherit; }
+  .uri-guide .branch--id .branch__he strong { color: var(--id); }
+  .uri-guide .branch--loc .branch__he strong { color: var(--loc); }
+
+  /* ---------- Sets: URI contains URL ---------- */
+  .uri-guide .sets { max-width: 52rem; margin: 2.25rem auto 1.5rem; }
+  .uri-guide .set { border-radius: 20px; padding: clamp(1rem, 3vw, 1.5rem); }
+  .uri-guide .set--uri { background: var(--id-tint); border: 2px solid var(--id-line); }
+  .uri-guide .set--url { background: var(--loc-tint); border: 2px solid var(--loc-line); border-radius: 14px; }
+  .uri-guide .set__label { margin: 0 0 1rem; font-weight: 600; line-height: 1.3; }
+  .uri-guide .set__name { font-size: 1.45rem; font-weight: 700; margin-inline-end: 0.6rem; }
+  .uri-guide .set--uri > .set__label .set__name { color: var(--id); }
+  .uri-guide .set--url > .set__label .set__name { color: var(--loc); }
+  .uri-guide .set__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(1rem, 3vw, 1.75rem); align-items: center; }
+  .uri-guide .set__only p { margin: 0.6rem 0 0; font-size: 0.98rem; color: var(--ink-2); }
+  .uri-guide .chip { display: inline-block; max-width: 100%; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 0.35rem 0.6rem; font-size: 0.9rem; line-height: 1.5; overflow-wrap: anywhere; text-align: left; }
+  .uri-guide .set__items { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+  .uri-guide .set__items li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+  .uri-guide .set__items li > span { font-size: 0.95rem; color: var(--ink-2); }
+  .uri-guide .sets figcaption { margin-top: 0.9rem; text-align: center; font-weight: 600; }
+
+  /* ---------- Acronym rows ---------- */
+  .uri-guide .acronym { max-width: var(--measure); margin: 1.5rem auto 2.25rem; }
+  .uri-guide .acronym__row { display: grid; grid-template-columns: clamp(2.75rem, 8vw, 4.25rem) minmax(0, 1fr); column-gap: clamp(0.75rem, 3vw, 1.5rem); padding-block: 1.1rem; border-top: 1px solid var(--rule); }
+  .uri-guide .acronym__row:last-child { border-bottom: 1px solid var(--rule); }
+  .uri-guide .acronym__letter { font-size: clamp(2.5rem, 1.8rem + 3vw, 3.5rem); font-weight: 700; line-height: 1; color: var(--id); text-align: center; }
+  .uri-guide .acronym h3 { margin-block: 0.1rem 0.35rem; }
+  .uri-guide .acronym h3 span { margin-inline-start: 0.5rem; font-weight: 400; font-size: 0.9em; color: var(--ink-2); }
+  .uri-guide .acronym h3 b { color: var(--id); font-weight: 700; }
+  .uri-guide .acronym p { margin: 0; }
+
+  .uri-guide .rfc { max-width: 44rem; margin: 2.5rem auto 2rem; text-align: center; }
+  .uri-guide .rfc p { margin: 0; font-size: clamp(1.25rem, 1rem + 1.1vw, 1.65rem); line-height: 1.4; font-weight: 600; }
+  .uri-guide .rfc q { quotes: "\201C" "\201D"; }
+  .uri-guide .rfc q::before, .uri-guide .rfc q::after { color: var(--id); }
+  .uri-guide .rfc footer { margin-top: 0.75rem; font-size: 0.98rem; color: var(--ink-2); }
+
+  /* ---------- Gallery table ---------- */
+  .uri-guide .gallery { width: 100%; max-width: var(--wide); margin: 1.75rem auto 0; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; font-size: 1rem; line-height: 1.55; }
+  .uri-guide .gallery .col-uri { width: 44%; }
+  .uri-guide .gallery .col-what { width: 22%; }
+  .uri-guide .gallery .col-how { width: 34%; }
+  .uri-guide .gallery th, .uri-guide .gallery td { padding: 0.85rem 1rem; text-align: start; vertical-align: top; border-top: 1px solid var(--rule); }
+  .uri-guide .gallery thead th { border-top: 0; background: var(--sunk); font-size: 0.92rem; font-weight: 600; color: var(--ink-2); }
+  .uri-guide .gallery .uri { direction: ltr; text-align: left; }
+  .uri-guide .gallery .uri code { font-size: 0.92rem; overflow-wrap: anywhere; background: none; padding: 0; }
+  .uri-guide .gallery .uri b { color: var(--id); font-weight: 600; }
+  .uri-guide .gallery tr.is-focus td { background: var(--id-tint); }
+
+  .uri-guide .callout { max-width: var(--measure); margin: 1.5rem auto 0; padding: 1.1rem 1.35rem; background: var(--id-tint); border-radius: 14px; }
+  .uri-guide .callout p { margin: 0; }
+
+  /* ---------- Editor ---------- */
+  .uri-guide .editor { max-width: 46rem; margin: 1.75rem auto 0.5rem; background: var(--ed-bg); border-radius: 14px; overflow: hidden; box-shadow: 0 22px 44px -28px rgba(26, 31, 54, 0.6); }
+  .uri-guide .editor__bar { display: flex; padding: 0.55rem 0.8rem 0; background: var(--ed-bar); }
+  .uri-guide .editor__tab { font-family: var(--font-code); font-size: 0.8rem; line-height: 1; color: var(--ed-attr); background: var(--ed-bg); padding: 0.6rem 0.9rem; border-radius: 8px 8px 0 0; }
+  .uri-guide .editor pre { margin: 0; padding: 0.9rem 0 1rem; overflow-x: auto; white-space: normal; text-align: left; }
+  .uri-guide .editor code { display: inline-block; min-width: 100%; font-size: clamp(0.78rem, 0.7rem + 0.35vw, 0.9rem); line-height: 1.75; color: var(--ed-ink); }
+  .uri-guide .editor .row { display: block; white-space: pre; padding-right: 1.25rem; }
+  .uri-guide .editor .nb { white-space: pre; }
+  .uri-guide .editor .ln { display: inline-block; width: 3.4em; padding-right: 1.2em; text-align: right; color: var(--ed-ln); user-select: none; }
+  .uri-guide .editor .row.is-ns { background: rgba(185, 163, 255, 0.13); box-shadow: inset 3px 0 0 var(--ed-ns); }
+  .uri-guide .editor .row.is-text { background: rgba(232, 191, 106, 0.11); box-shadow: inset 3px 0 0 var(--ed-tag); }
+
+  /* ---------- Nickname vs identity ---------- */
+  .uri-guide .mapping { width: 100%; max-width: var(--measure); margin: 1rem auto 1.25rem; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; font-size: 1rem; line-height: 1.5; }
+  .uri-guide .mapping th, .uri-guide .mapping td { padding: 0.75rem 1rem; text-align: start; vertical-align: top; border-top: 1px solid var(--rule); }
+  .uri-guide .mapping thead :is(th, td) { border-top: 0; background: var(--sunk); font-weight: 600; font-size: 0.95rem; }
+  .uri-guide .mapping thead th span { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-2); }
+  .uri-guide .mapping tbody th { font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+  .uri-guide .mapping td code { overflow-wrap: anywhere; }
+
+  .uri-guide .clues { list-style: none; padding: 0; }
+  .uri-guide .clues li { position: relative; padding-inline-start: 1.6rem; margin-block: 0.85rem; }
+  .uri-guide .clues li::before { content: ""; position: absolute; inset-inline-start: 0.2rem; top: 0.68em; width: 0.5rem; height: 0.5rem; background: var(--id); transform: rotate(45deg); }
+
+  /* ---------- Same shape, different role ---------- */
+  .uri-guide .roles { max-width: var(--wide); margin: 2.75rem auto 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .uri-guide .role { background: var(--surface); border: 1px solid var(--rule); border-top-width: 4px; border-radius: 14px; padding: 1.15rem 1.3rem 1.3rem; }
+  .uri-guide .role--loc { border-top-color: var(--loc); }
+  .uri-guide .role--id { border-top-color: var(--id); }
+  .uri-guide .role__where { margin: 0; font-weight: 600; }
+  .uri-guide .role .chip { display: block; margin: 0.7rem 0; background: var(--sunk); border-color: transparent; }
+  .uri-guide .role__what { margin: 0 0 0.9rem; font-size: 1rem; }
+  .uri-guide .role__tag { display: inline-block; margin: 0; padding: 0.15rem 0.7rem; border-radius: 999px; font-size: 0.95rem; font-weight: 600; }
+  .uri-guide .role--loc .role__tag { color: var(--loc); background: var(--loc-tint); }
+  .uri-guide .role--id .role__tag { color: var(--id); background: var(--id-tint); }
+  .uri-guide .roles figcaption { grid-column: 1 / -1; margin-top: 0.5rem; text-align: center; font-weight: 600; }
+
+  /* ---------- Takeaways & sources ---------- */
+  .uri-guide .takeaways ul { list-style: none; padding: 0; margin-block: 1.25rem 1.5rem; }
+  .uri-guide .takeaways li { padding-block: 0.9rem; border-top: 1px solid var(--rule); }
+  .uri-guide .takeaways li:last-child { border-bottom: 1px solid var(--rule); }
+  .uri-guide .next { font-size: 1.15rem; }
+  .uri-guide .next strong { color: var(--id); }
+
+  .uri-guide .sources { margin-block-start: clamp(4rem, 9vw, 6rem); padding-top: 1.5rem; border-top: 1px solid var(--rule); font-size: 0.95rem; color: var(--ink-2); }
+  .uri-guide .sources h2 { font-size: 1.05rem; margin-block-end: 0.5rem; }
+  .uri-guide .sources ul { padding-inline-start: 1.1rem; margin-block: 0; }
+  .uri-guide .sources li { margin-block: 0.3rem; }
+
+  /* ---------- Small screens ---------- */
+  @media (max-width: 40rem) {
+    .uri-guide { font-size: 1.0625rem; }
+    .uri-guide .anatomy__full {
+      display: block; margin: 0 0 1rem; padding: 0.7rem 0.9rem; background: var(--surface); border: 1px solid var(--rule);
+      border-radius: 10px; font-family: var(--font-code); font-size: 0.95rem; line-height: 1.5; overflow-wrap: anywhere; text-align: left;
+    }
+    .uri-guide .anatomy__bar { flex-direction: column; align-items: stretch; gap: 0.5rem; font-size: 0.95rem; }
+    .uri-guide .seg { flex-direction: row; justify-content: space-between; align-items: center; gap: 1rem; }
+    .uri-guide .seg--lock, .uri-guide .seg--sep { display: none; }
+    .uri-guide .seg__code, .uri-guide .seg--frag .seg__code { height: auto; padding: 0.5rem 0.7rem; border: 1px solid var(--rule); border-radius: 8px; }
+    .uri-guide .seg__label { margin-top: 0; text-align: right; }
+    .uri-guide .seg__label span { display: inline; margin-inline-start: 0.4rem; }
+
+    .uri-guide .branch { flex-wrap: wrap; row-gap: 0.2rem; }
+    .uri-guide .branch__he { flex-basis: 100%; text-align: left; }
+
+    .uri-guide .set__body { grid-template-columns: minmax(0, 1fr); }
+    .uri-guide .roles { grid-template-columns: minmax(0, 1fr); }
+
+    .uri-guide .gallery thead { display: none; }
+    .uri-guide .gallery, .uri-guide .gallery tbody, .uri-guide .gallery tr, .uri-guide .gallery td { display: block; width: 100%; }
+    .uri-guide .gallery tr { padding: 0.85rem 1rem; border-top: 1px solid var(--rule); }
+    .uri-guide .gallery tr:first-child { border-top: 0; }
+    .uri-guide .gallery tr.is-focus { background: var(--id-tint); }
+    .uri-guide .gallery td { padding: 0.1rem 0; border: 0; background: none !important; }
+    .uri-guide .gallery td.uri { margin-bottom: 0.35rem; }
+    .uri-guide .gallery td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; color: var(--ink-2); }
+
+    .uri-guide .mapping thead { display: none; }
+    .uri-guide .mapping, .uri-guide .mapping tbody, .uri-guide .mapping tr, .uri-guide .mapping th, .uri-guide .mapping td { display: block; width: 100%; }
+    .uri-guide .mapping tr { padding: 0.8rem 1rem; border-top: 1px solid var(--rule); }
+    .uri-guide .mapping tr:first-child { border-top: 0; }
+    .uri-guide .mapping th, .uri-guide .mapping td { padding: 0.1rem 0; border: 0; }
+    .uri-guide .mapping tbody th { margin-bottom: 0.2rem; }
+    .uri-guide .mapping td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; color: var(--ink-2); }
+
+    /* Soft-wrap the code on phones so the xmlns lines stay visible */
+    .uri-guide .editor pre { overflow-x: visible; }
+    .uri-guide .editor code { display: block; min-width: 0; }
+    .uri-guide .editor .ind { font-size: 0.5em; }
+    .uri-guide .editor .row { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 5.4em; text-indent: -5.4em; padding-right: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+<article class="uri-guide" lang="he" dir="rtl">
+
+  <header class="hero">
+    <h1>לא כל מה שמתחיל ב־http הוא כתובת</h1>
+    <p class="lead">כולנו מכירים מחרוזות כמו <code>https://www.example.com</code>: מקלידים, לוחצים ומגיעים לאתר. אבל בראש כל קובץ layout ב־Android יושבת שורה שנראית בדיוק כך, ואף אחד לא אמור להיכנס אליה. כדי להבין אותה צריך להכיר את המשפחה שכל הכתובות האלה שייכות אליה: URI.</p>
+    <figure class="hero-line">
+      <pre class="code-dark" dir="ltr" lang="en"><code><span class="t-attr">xmlns</span><span class="t-p">:</span><span class="t-ns">android</span><span class="t-p">=</span><span class="t-val">"<span class="hero-uri">http://<wbr>schemas.android.com<wbr>/apk<wbr>/res<wbr>/android</span>"</span></code></pre>
+      <figcaption>נראה כמו כתובת של אתר, אבל משמש כשם. בסוף העמוד יהיה ברור למה.</figcaption>
+    </figure>
+  </header>
+
+  <section class="block" aria-labelledby="h-url">
+    <h2 id="h-url">ה־URL שכולם מכירים</h2>
+    <p>כתובת אינטרנט בנויה מכמה חלקים, וכל אחד מהם עונה על שאלה אחרת:</p>
+
+    <figure class="anatomy" aria-label="כתובת אינטרנט מפורקת לחלקיה">
+      <p class="anatomy__full" dir="ltr" lang="en" aria-hidden="true"><span class="c-scheme">https</span>://<wbr><span class="c-auth">www.example.com</span><wbr><span class="c-path">/shop/shoes</span><wbr><span class="c-query">?color=red</span><wbr><span class="c-frag">#reviews</span></p>
+      <div class="anatomy__bar" dir="ltr">
+        <span class="seg seg--lock" aria-hidden="true"><span class="seg__code"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.3a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span></span>
+        <span class="seg seg--scheme"><span class="seg__code"><span class="seg__text">https</span></span><span class="seg__label" dir="rtl">סכמה<span lang="en">scheme</span></span></span>
+        <span class="seg seg--sep" aria-hidden="true"><span class="seg__code"><span class="seg__text">://</span></span></span>
+        <span class="seg seg--auth"><span class="seg__code"><span class="seg__text">www.example.com</span></span><span class="seg__label" dir="rtl">מי אחראי<span lang="en">authority</span></span></span>
+        <span class="seg seg--path"><span class="seg__code"><span class="seg__text">/shop/shoes</span></span><span class="seg__label" dir="rtl">נתיב<span lang="en">path</span></span></span>
+        <span class="seg seg--query"><span class="seg__code"><span class="seg__text">?color=red</span></span><span class="seg__label" dir="rtl">שאילתה<span lang="en">query</span></span></span>
+        <span class="seg seg--frag"><span class="seg__code"><span class="seg__text">#reviews</span></span><span class="seg__label" dir="rtl">מקטע<span lang="en">fragment</span></span></span>
+      </div>
+    </figure>
+
+    <p>אפשר לקרוא אותה כמו הוראות הגעה: התחברו ב־<code class="c-scheme">https</code> אל השרת <code class="c-auth">www.example.com</code>, בקשו ממנו את <code class="c-path">/shop/shoes</code> עם הפרטים <code class="c-query">color=red</code>, וקפצו בדף לחלק <code class="c-frag">reviews</code>. זו כל המהות של URL: הוא אומר איפה המשאב נמצא ואיך מגיעים אליו.</p>
+    <p class="note">את אותם חלקים תפגשו גם בקוד: במחלקה <code>Uri</code> של Android יש <code>getScheme()</code>, <code>getAuthority()</code>, <code>getPath()</code>, <code>getQuery()</code> ו־<code>getFragment()</code>.</p>
+  </section>
+
+  <section class="block" aria-labelledby="h-letter">
+    <h2 id="h-letter">ההבדל כולו באות אחת</h2>
+    <p>שתי האותיות הראשונות זהות. ההבדל באות האחרונה, כלומר בשאלה שהמחרוזת עונה עליה:</p>
+
+    <figure class="fork" lang="en" aria-label="URI הוא Uniform Resource Identifier, ו־URL הוא Uniform Resource Locator">
+      <div class="fork__root">UR</div>
+      <div class="fork__stem" aria-hidden="true"></div>
+      <div class="fork__branches">
+        <div class="branch branch--id">
+          <span class="branch__word"><b>I</b>dentifier</span>
+          <span class="branch__he" lang="he" dir="rtl"><strong>מזהה.</strong> עונה על השאלה "מה זה?"</span>
+        </div>
+        <div class="branch branch--loc">
+          <span class="branch__word"><b>L</b>ocator</span>
+          <span class="branch__he" lang="he" dir="rtl"><strong>מאתר.</strong> עונה גם על "איפה זה, ואיך מגיעים?"</span>
+        </div>
+      </div>
+    </figure>
+
+    <p>מספר תעודת זהות הוא מזהה: הוא מצביע על אדם אחד בלבד, אבל לא אומר איפה למצוא אותו. כתובת מגורים היא מאתר: היא אומרת לאן לנסוע, ובדרך גם מזהה ("מי שגר שם"). מכאן היחס בין השניים: כל URL הוא גם URI, כי מחרוזת שאומרת איך להגיע למשהו גם מזהה אותו. אבל לא כל URI הוא URL, כי יש מזהים שנותנים רק שם.</p>
+
+    <figure class="sets">
+      <div class="set set--uri">
+        <p class="set__label"><span class="set__name">URI</span>כל המזהים</p>
+        <div class="set__body">
+          <div class="set__only">
+            <code class="chip"><span class="c-scheme">urn</span>:isbn:9780131103627</code>
+            <p>שם קבוע של ספר. סוג כזה של URI נקרא URN, קיצור של Uniform Resource Name, והוא לא אומר דבר על איפה להשיג את הספר.</p>
+          </div>
+          <div class="set set--url">
+            <p class="set__label"><span class="set__name">URL</span>מזהים שגם אומרים איך להגיע</p>
+            <ul class="set__items">
+              <li><code class="chip"><span class="c-scheme">https</span>://<wbr>www.example.com<wbr>/shop</code><span>דף באתר</span></li>
+              <li><code class="chip"><span class="c-scheme">file</span>:///<wbr>C:<wbr>/Users<wbr>/dana<wbr>/notes.txt</code><span>קובץ במחשב</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <figcaption>כל URL נמצא בתוך עולם ה־URI. ההפך לא נכון.</figcaption>
+    </figure>
+
+    <p class="note">בפועל הגבול לא תמיד חד. התקן הרשמי (RFC 3986) ממליץ לומר פשוט URI, ובשפה היומיומית, וגם בעולם הדפדפנים, קוראים לכל אלה URL. מה שחשוב באמת הוא התפקיד: משתמשים במחרוזת כדי להגיע למשהו, או רק כדי לזהות אותו? נחזור לשאלה הזו.</p>
+  </section>
+
+  <section class="block" aria-labelledby="h-name">
+    <h2 id="h-name">מפרקים את השם</h2>
+    <p>עכשיו אפשר לקרוא את Uniform Resource Identifier מילה אחר מילה:</p>
+
+    <div class="acronym">
+      <div class="acronym__row">
+        <span class="acronym__letter" aria-hidden="true">U</span>
+        <div>
+          <h3>אחיד <span lang="en" dir="ltr"><b>U</b>niform</span></h3>
+          <p>כל ה־URI נכתבים לפי אותו כלל: סכמה, נקודתיים, ואחריהם מה שהסכמה מגדירה (<code><span class="c-scheme">scheme</span>:…</code>). ה־<code>//</code> והשרת שאחריו קיימים רק בחלק מהסכמות. בזכות הכלל הזה, כל תוכנה יודעת עם איזה סוג מזהה יש לה עסק כבר מהמילה הראשונה.</p>
+        </div>
+      </div>
+      <div class="acronym__row">
+        <span class="acronym__letter" aria-hidden="true">R</span>
+        <div>
+          <h3>משאב <span lang="en" dir="ltr"><b>R</b>esource</span></h3>
+          <p>כל דבר שאפשר לתת לו שם: דף אינטרנט, קובץ, תיבת מייל, מספר טלפון, ספר, איש קשר בטלפון ואפילו רעיון מופשט. המשאב לא חייב להיות באינטרנט.</p>
+        </div>
+      </div>
+      <div class="acronym__row">
+        <span class="acronym__letter" aria-hidden="true">I</span>
+        <div>
+          <h3>מזהה <span lang="en" dir="ltr"><b>I</b>dentifier</span></h3>
+          <p>מבדיל את המשאב מכל השאר, וזה הכול. URI לא מבטיח שאפשר להגיע למשאב או להוריד אותו.</p>
+        </div>
+      </div>
+    </div>
+
+    <blockquote class="rfc">
+      <p lang="en" dir="ltr"><q>URIs are often used simply for the sake of identification.</q></p>
+      <footer>RFC 3986, התקן שמגדיר URI. בעברית: לעתים קרובות משתמשים ב־URI רק כדי לזהות.</footer>
+    </blockquote>
+
+    <p>התקן מוסיף שמה שעושים עם URI נקבע לפי ההקשר שבו הוא מופיע. בדפדפן ניגשים אליו; בקטלוג של ספרייה רק משווים אותו.</p>
+  </section>
+
+  <section class="block" aria-labelledby="h-where">
+    <h2 id="h-where">איפה פוגשים URI</h2>
+    <p>הנה כמה URI אמיתיים. כולם בנויים לפי אותו כלל, והסכמה, המילה שלפני הנקודתיים, מספרת מה סוג המשאב:</p>
+
+    <table class="gallery">
+      <colgroup><col class="col-uri"><col class="col-what"><col class="col-how"></colgroup>
+      <thead>
+        <tr><th scope="col">URI</th><th scope="col">מה הוא מזהה</th><th scope="col">מה קורה איתו</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="uri"><code><b>https</b>://<wbr>developer.android.com<wbr>/guide</code></td>
+          <td data-label="מה הוא מזהה">דף אינטרנט</td>
+          <td data-label="מה קורה איתו">הדפדפן מתחבר לשרת ומוריד את הדף.</td>
+        </tr>
+        <tr>
+          <td class="uri"><code><b>mailto</b>:info@example.com</code></td>
+          <td data-label="מה הוא מזהה">תיבת דואר</td>
+          <td data-label="מה קורה איתו">נפתחת אפליקציית המייל, והכתובת כבר בשדה הנמען.</td>
+        </tr>
+        <tr>
+          <td class="uri"><code><b>tel</b>:+972-50-000-0000</code></td>
+          <td data-label="מה הוא מזהה">מספר טלפון</td>
+          <td data-label="מה קורה איתו">בנייד נפתח החייגן, עם המספר מוכן.</td>
+        </tr>
+        <tr>
+          <td class="uri"><code><b>file</b>:///<wbr>C:<wbr>/Users<wbr>/dana<wbr>/notes.txt</code></td>
+          <td data-label="מה הוא מזהה">קובץ במחשב שלכם</td>
+          <td data-label="מה קורה איתו">נפתח ישירות מהדיסק, בלי רשת.</td>
+        </tr>
+        <tr>
+          <td class="uri"><code><b>urn</b>:isbn:9780131103627</code></td>
+          <td data-label="מה הוא מזהה">ספר מסוים</td>
+          <td data-label="מה קורה איתו">כלום. זה שם בלבד, שבעזרתו קטלוגים יודעים שמדובר באותו ספר.</td>
+        </tr>
+        <tr>
+          <td class="uri"><code><b>content</b>://<wbr>com.android.contacts<wbr>/contacts<wbr>/42</code></td>
+          <td data-label="מה הוא מזהה">איש קשר בטלפון</td>
+          <td data-label="מה קורה איתו">Android מוצא אותו במכשיר עצמו. ה־authority כאן הוא רכיב בטלפון, לא שרת.</td>
+        </tr>
+        <tr class="is-focus">
+          <td class="uri"><code><b>http</b>://<wbr>schemas.android.com<wbr>/apk<wbr>/res<wbr>/android</code></td>
+          <td data-label="מה הוא מזהה">מרחב השמות של המאפיינים של Android</td>
+          <td data-label="מה קורה איתו">אף אחד לא ניגש אליו. רק משווים אותו, ומיד נראה למה.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <aside class="callout">
+      <p>בזכות הסכמה, תוכנה יודעת למי להעביר מזהה גם בלי להבין את כל השאר. זה מה שקורה כשאתם לוחצים בנייד על "התקשרו אלינו" באתר: הדפדפן לא פונה לשום שרת. הוא רואה <code>tel:</code> ומעביר את המספר לחייגן.</p>
+    </aside>
+  </section>
+
+  <section class="block" aria-labelledby="h-xmlns">
+    <h2 id="h-xmlns">ה־xmlns: נראה כמו כתובת, עובד כמו שם</h2>
+    <p>חזרה לשורה מתחילת העמוד. כך נראה קובץ layout טיפוסי:</p>
+
+    <figure class="editor" dir="ltr" lang="en" aria-label="קובץ activity_main.xml">
+      <div class="editor__bar"><span class="editor__tab">activity_main.xml</span></div>
+      <pre><code><span class="row"><span class="ln">1</span><span class="t-p">&lt;</span><span class="t-tag">androidx.<wbr>constraintlayout.<wbr>widget.<wbr>ConstraintLayout</span></span>
+<span class="row is-ns"><span class="ln">2</span><span class="nb"><span class="ind">    </span><span class="t-attr">xmlns</span></span><span class="t-p">:</span><span class="t-ns">android</span><span class="t-p">=</span><span class="t-val">"http://<wbr>schemas.android.com<wbr>/apk<wbr>/res<wbr>/android"</span></span>
+<span class="row is-ns"><span class="ln">3</span><span class="nb"><span class="ind">    </span><span class="t-attr">xmlns</span></span><span class="t-p">:</span><span class="t-ns">app</span><span class="t-p">=</span><span class="t-val">"http://<wbr>schemas.android.com<wbr>/apk<wbr>/res-auto"</span></span>
+<span class="row is-ns"><span class="ln">4</span><span class="nb"><span class="ind">    </span><span class="t-attr">xmlns</span></span><span class="t-p">:</span><span class="t-ns">tools</span><span class="t-p">=</span><span class="t-val">"http://<wbr>schemas.android.com<wbr>/tools"</span></span>
+<span class="row"><span class="ln">5</span><span class="nb"><span class="ind">    </span><span class="t-ns">android</span></span><span class="t-p">:</span><span class="t-attr">layout_width</span><wbr><span class="t-p">=</span><span class="t-val">"match_parent"</span></span>
+<span class="row"><span class="ln">6</span><span class="nb"><span class="ind">    </span><span class="t-ns">android</span></span><span class="t-p">:</span><span class="t-attr">layout_height</span><wbr><span class="t-p">=</span><span class="t-val">"match_parent"</span></span>
+<span class="row"><span class="ln">7</span><span class="nb"><span class="ind">    </span><span class="t-ns">tools</span></span><span class="t-p">:</span><span class="t-attr">context</span><wbr><span class="t-p">=</span><span class="t-val">".MainActivity"</span><span class="t-p">&gt;</span></span>
+<span class="row"><span class="ln">8</span></span>
+<span class="row"><span class="ln">9</span><span class="nb"><span class="ind">    </span><span class="t-p">&lt;</span></span><span class="t-tag">TextView</span></span>
+<span class="row"><span class="ln">10</span><span class="nb"><span class="ind">        </span><span class="t-ns">android</span></span><span class="t-p">:</span><span class="t-attr">layout_width</span><wbr><span class="t-p">=</span><span class="t-val">"wrap_content"</span></span>
+<span class="row"><span class="ln">11</span><span class="nb"><span class="ind">        </span><span class="t-ns">android</span></span><span class="t-p">:</span><span class="t-attr">layout_height</span><wbr><span class="t-p">=</span><span class="t-val">"wrap_content"</span></span>
+<span class="row is-text"><span class="ln">12</span><span class="nb"><span class="ind">        </span><span class="t-ns">android</span></span><span class="t-p">:</span><span class="t-attr">text</span><wbr><span class="t-p">=</span><span class="t-val">"@string/greeting"</span></span>
+<span class="row is-text"><span class="ln">13</span><span class="nb"><span class="ind">        </span><span class="t-ns">tools</span></span><span class="t-p">:</span><span class="t-attr">text</span><wbr><span class="t-p">=</span><span class="t-val">"Hello, preview!"</span></span>
+<span class="row"><span class="ln">14</span><span class="nb"><span class="ind">        </span><span class="t-ns">app</span></span><span class="t-p">:</span><span class="t-attr">layout_constraintTop_<wbr>toTopOf</span><wbr><span class="t-p">=</span><span class="t-val">"parent"</span></span>
+<span class="row"><span class="ln">15</span><span class="nb"><span class="ind">        </span><span class="t-ns">app</span></span><span class="t-p">:</span><span class="t-attr">layout_constraintStart_<wbr>toStartOf</span><wbr><span class="t-p">=</span><span class="t-val">"parent"</span> <span class="t-p">/&gt;</span></span>
+<span class="row"><span class="ln">16</span></span>
+<span class="row"><span class="ln">17</span><span class="t-p">&lt;/</span><span class="t-tag">androidx.<wbr>constraintlayout.<wbr>widget.<wbr>ConstraintLayout</span><span class="t-p">&gt;</span></span></code></pre>
+    </figure>
+
+    <h3>איזו בעיה זה פותר?</h3>
+    <p>קובץ layout מערבב מאפיינים ממקורות שונים: של Android עצמו, של ספריות (<code>app:</code>) ושל Android Studio (<code>tools:</code>), ולפעמים יש להם אותו שם בדיוק. בדוגמה, <code>android:text</code> הוא הטקסט שיופיע באפליקציה, ו־<code>tools:text</code> הוא טקסט שמוצג רק בתצוגה המקדימה של Android Studio. לשניהם קוראים <code>text</code>. מה שמבדיל ביניהם הוא מרחב השמות (XML namespace, ומכאן הקיצור xmlns) שכל אחד שייך אליו, ולכל מרחב שמות צריך להיות שם ייחודי בעולם. השם הזה הוא URI.</p>
+
+    <h3>הקידומת היא כינוי, ה־URI הוא הזהות</h3>
+    <table class="mapping">
+      <thead>
+        <tr><td></td><th scope="col">כינוי<span>הבחירה שלכם</span></th><th scope="col">זהות<span>מה שבאמת קובע</span></th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">בטלפון</th><td data-label="כינוי">אמא</td><td data-label="זהות">המספר שלה</td></tr>
+        <tr><th scope="row">בקובץ layout</th><td data-label="כינוי"><code>android</code></td><td data-label="זהות"><code>http://<wbr>schemas.android.com<wbr>/apk<wbr>/res<wbr>/android</code></td></tr>
+      </tbody>
+    </table>
+    <p>בטלפון שמרתם מספר בשם "אמא". "אמא" הוא כינוי פרטי שלכם, והמספר הוא שקובע למי ההודעה תגיע. באותו אופן, השורה <code>xmlns:android="…"</code> שומרת URI תחת הכינוי <code>android</code>, ו־<code>android:text</code> פירושו "ה־text ממרחב השמות ששמור אצלי בשם android". וכמו במספר טלפון, תו אחד שונה מוביל למישהו אחר: <code>https</code> במקום <code>http</code>, או אות גדולה במקום קטנה, וזה כבר מרחב שמות אחר. בדפדפן שתי הגרסאות כנראה היו מביאות אתכם לאותו אתר, אבל ב־XML משווים את המחרוזות תו אחר תו.</p>
+
+    <h3>אז למה זה נראה כמו כתובת אתר?</h3>
+    <p>כי זו דרך פשוטה להבטיח שם ייחודי בעולם. רק מי שמחזיק בדומיין android.com אמור לתת שמות תחתיו, ולכן אף אחד אחר לא ימציא בטעות את אותו שם. את הטריק הזה אתם כבר מכירים משמות חבילות: <code>com.example.myapp</code> נשען על דומיין, ואף אחד לא מנסה לגלוש אליו.</p>
+
+    <h3>איך יודעים שזה שם ולא כתובת?</h3>
+    <ul class="clues">
+      <li><strong>אף אחד לא ניגש אליו.</strong> שום כלי לא מוריד ממנו דבר, לא בזמן הבנייה ולא כשהאפליקציה רצה. משווים אותו, וזהו.</li>
+      <li><strong>טעות כתיב אחת יוצרת שם אחר.</strong> ל־Android Studio יש אפילו בדיקה מיוחדת (NamespaceTypo) שמתריעה כשה־URI של <code>android</code> כתוב לא בדיוק נכון, למשל <code>andriod</code> במקום <code>android</code>.</li>
+      <li><strong>‏<code>res-auto</code> הוא מילת קוד.</strong> כלי הבנייה מבינים אותו כ"המאפיינים שהוגדרו באפליקציה שלי ובספריות שלה", ומחליפים אותו בזמן הבנייה במרחב השמות המתאים.</li>
+    </ul>
+
+    <figure class="roles">
+      <div class="role role--loc">
+        <p class="role__where">בשורת הכתובת של הדפדפן</p>
+        <code class="chip">https://<wbr>developer.android.com<wbr>/guide</code>
+        <p class="role__what">הדפדפן מתחבר לשרת ומוריד דף.</p>
+        <p class="role__tag">תפקיד: מאתר (URL)</p>
+      </div>
+      <div class="role role--id">
+        <p class="role__where">בתוך xmlns בקובץ layout</p>
+        <code class="chip">http://<wbr>schemas.android.com<wbr>/apk<wbr>/res<wbr>/android</code>
+        <p class="role__what">אף אחד לא מתחבר לשום מקום. המחרוזת רק מושווית.</p>
+        <p class="role__tag">תפקיד: מזהה בלבד (URI)</p>
+      </div>
+      <figcaption>אותה צורה, תפקיד אחר: ההקשר הוא שקובע מה עושים עם URI.</figcaption>
+    </figure>
+  </section>
+
+  <section class="block takeaways" aria-labelledby="h-take">
+    <h2 id="h-take">מה לקחת לחלק הבא</h2>
+    <ul>
+      <li><strong>URI הוא מזהה אחיד:</strong> סכמה, נקודתיים, ומה שהסכמה מגדירה. URL הוא URI שגם אומר איך להגיע למשאב.</li>
+      <li><strong>הסכמה מספרת מה סוג המשאב,</strong> ולכן גם מי יודע לטפל בו.</li>
+      <li><strong>ההקשר קובע מה עושים עם URI:</strong> בדפדפן ניגשים אליו, ב־xmlns רק משווים אותו.</li>
+    </ul>
+    <p class="next"><strong>בחלק הבא</strong> נראה איך Android משתמש בדיוק ברעיונות האלה: מעבירים לו URI, והוא מבין לפי הסכמה מה אנחנו מבקשים ומי יכול לטפל בזה.</p>
+  </section>
+
+  <footer class="sources">
+    <h2>להרחבה</h2>
+    <ul>
+      <li><a href="https://www.rfc-editor.org/rfc/rfc3986" dir="ltr" lang="en">RFC 3986: Uniform Resource Identifier (URI): Generic Syntax</a>, ובמיוחד סעיפים 1.1 ו־1.2.2</li>
+      <li><a href="https://www.w3.org/TR/xml-names/" dir="ltr" lang="en">Namespaces in XML 1.0</a> של W3C, ובמיוחד סעיף 2.3 על השוואת URI</li>
+      <li><a href="https://developer.android.com/studio/views/tool-attributes-views" dir="ltr" lang="en">Tools attributes reference</a> באתר Android Developers, על <code>tools:text</code></li>
+      <li><a href="https://googlesamples.github.io/android-custom-lint-rules/checks/NamespaceTypo.md.html" dir="ltr" lang="en">NamespaceTypo</a>, בדיקת ה־lint שמזהה שגיאות כתיב בהגדרת מרחבי שמות</li>
+    </ul>
+  </footer>
+
+</article>
+</body>
+</html>
